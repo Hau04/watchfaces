@@ -10,6 +10,21 @@
    "shape": "round",
    "dials": [
     {
+     "id": "003700080900",
+     "name": "Ice Tech",
+     "file": "dials/00370008/003700080900.bin",
+     "preview": "dials/00370008/003700080900.png",
+     "md5": "FFF7345E29CEA96C47DB6E34F99DA204",
+     "size": 283619,
+     "source": "custom",
+     "features": [
+      "time HH:MM",
+      "seconds",
+      "weekday",
+      "day.month"
+     ]
+    },
+    {
      "id": "003700080000",
      "name": "Dial 01",
      "file": "dials/00370008/003700080000.bin",
