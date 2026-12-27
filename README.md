@@ -1,6 +1,6 @@
 # watchfaces
 
-Watch-face backend (private) for the Smartwatch app. The app downloads `catalog.json`, shows the previews, and fetches the chosen dial `.bin` on demand, so watch faces are never bundled in the APK.
+Watch-face backend for the Smartwatch app. The app downloads `catalog.json`, shows the previews, and fetches the chosen dial `.bin` on demand, so watch faces are never bundled in the APK.
 
 ```
 catalog.json                     index of all dials, grouped by watch model
@@ -14,10 +14,7 @@ FORMAT.md                        dial .bin format + SUOTA transfer protocol
 * Every entry carries an MD5; the app verifies it before flashing.
 * `source: "jyoupro"` = migrated from the JYouPro dial market; `source: "custom"` = our own.
 
-**This repo is private.** The app reads files through the GitHub contents API
-(`GET /repos/Hau04/watchfaces/contents/<file>?ref=main`, `Accept: application/vnd.github.raw+json`)
-with a fine-grained, read-only token (Contents: read, this repo only). CI injects the token as
-`BuildConfig.WATCHFACES_TOKEN` from the `WATCHFACES_TOKEN` secret of Hau04/Smartwatch. It is never committed.
+Raw URL pattern: `https://raw.githubusercontent.com/Hau04/watchfaces/main/<file>` (public, no token needed).
 
 ## Custom dials
 
