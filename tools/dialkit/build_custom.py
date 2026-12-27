@@ -68,6 +68,17 @@ def add(typ, id_, frames_img, x, y, frames=1, a=0, alpha=True):
 
 # ---------- background: photo + static ECG line (with its glow) ----------
 photo = Image.open(PHOTO).convert('RGB').resize((1024, 1024), Image.LANCZOS)
+# ---------- erase the photo's fixed health numbers (glyph-shaped masks only), they become live elements ----------
+import cv2
+# rects (1024 px) around: battery "84%", steps "10,428", heart "78", "642" (kcal), "8.2" (km). Labels stay photo pixels.
+ERASE = [(478, 256, 546, 289), (153, 503, 268, 542), (779, 469, 843, 516), (376, 881, 434, 928), (545, 898, 595, 928)]
+_p = np.asarray(photo).copy(); _L = _p.mean(2); _sat = _p.max(2).astype(int) - _p.min(2)
+_m = np.zeros(_L.shape, np.uint8)
+for x0, y0, x1, y1 in ERASE:
+    _m[y0:y1, x0:x1] = ((_L[y0:y1, x0:x1] > 95) & (_sat[y0:y1, x0:x1] < 110)).astype(np.uint8) * 255
+_m = cv2.dilate(_m, np.ones((5, 5), np.uint8))
+_p = cv2.inpaint(_p, _m, 6, cv2.INPAINT_TELEA)
+photo = Image.fromarray(_p)
 ecg = [(745,575),(762,575),(767,567),(772,583),(778,575),(791,575),(796,547),(803,592),(809,557),(815,579),(821,570),(827,576),(834,575),(878,575)]
 S2 = 4
 lay = Image.new('L', (1024 * S2, 1024 * S2), 0)
@@ -154,8 +165,31 @@ if DATE_MODE == 'dot':
     add(2, 0x10, text_frame(".", Wsep, DC), round(xs_ + Wsep / 2), yc)
     add(4, 0x03, dig, round(xs_ + Wsep + Wd), yc, frames=10, a=1)   # month
 
+# ---------- live health numbers: 0x41 steps, 0x42 heart rate, 0x40 kcal, 0x4c distance (frame 10 = '.') ----------
+# element (x,y) = centre of the whole number; every frame is one fixed-width cell.
+def num_sheet(cell, digit_h, rgb, chars):
+    f = ImageFont.truetype(FONT, round(digit_h / 0.71 * SS))
+    H = int(np.ceil(digit_h)) + 4; H += H % 2
+    fr = []
+    for ch in chars:
+        m = Image.new('L', (cell * SS, H * SS), 0); d = ImageDraw.Draw(m)
+        l, t, r, b = f.getbbox(ch)
+        d.text(((cell * SS - (r - l)) / 2 - l, (H * SS - (f.getbbox('0')[3] - f.getbbox('0')[1])) / 2 - f.getbbox('0')[1]), ch, font=f, fill=255)
+        fr.append(finish(m, np.array(rgb, np.float64), cell, H))
+    return sheet(fr)
+WHITE = (0xff, 0xff, 0xff)
+HEALTH = [  # id, centre(1024), cell(360 px), digit height(1024), chars
+    (0x41, (210.5, 520.0), 8, 28, '0123456789'),
+    (0x42, (811.0, 492.5), 11, 41, '0123456789'),
+    (0x40, (400.0, 901.0), 6, 23, '0123456789'),
+    (0x4c, (569.0, 911.0), 5, 22, '0123456789.'),
+]
+for eid, (cx, cy), cell, dh, chars in HEALTH:
+    add(4, eid, num_sheet(cell, dh * K, WHITE, chars), round(cx * K), round(cy * K), frames=len(chars), a=1)
+
 # ---------- composite preview (sample time 08:20:36, SAT 06.12) ----------
-SAMPLE = {0x08: 0, 0x09: 8, 0x0a: 2, 0x0b: 0, 0x07: 36, 0x04: 6, 0x02: 6, 0x03: 12}
+SAMPLE = {0x08: 0, 0x09: 8, 0x0a: 2, 0x0b: 0, 0x07: 36, 0x04: 6, 0x02: 6, 0x03: 12,
+          0x41: '10428', 0x42: '78', 0x40: '642', 0x4c: '8.2'}
 def compose(els, sample):
     cv = Image.new('RGBA', (360, 360), (0, 0, 0, 255))
     for e in els:
@@ -166,6 +200,12 @@ def compose(els, sample):
             for k, dgt in enumerate((v // 10, v % 10)):
                 fr = Image.fromarray(img[dgt * fh:(dgt + 1) * fh])
                 cv.alpha_composite(fr, (e['x'] - w + k * w, e['y'] - fh // 2))
+            continue
+        if e['typ'] == 4 and isinstance(sample.get(e['id']), str):   # variable-length health number, centred
+            t = sample[e['id']]; x0 = e['x'] - len(t) * w / 2
+            for k, ch in enumerate(t):
+                fi = 10 if ch == '.' else int(ch)
+                cv.alpha_composite(Image.fromarray(img[fi * fh:(fi + 1) * fh]), (round(x0 + k * w), e['y'] - fh // 2))
             continue
         f = sample.get(e['id'], 0) if e['typ'] == 4 else 0
         fr = Image.fromarray(img[f * fh:(f + 1) * fh])

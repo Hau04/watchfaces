@@ -39,14 +39,26 @@ The fields are `off` (relative to 0x80), `type`, `id`, `frames`, `x`, `y`, `a`, 
 |------|----|---------|
 | 2 | 0x10 | static image: background (360×360 at 180,180), colon, separators |
 | 2 | 0x11 | 180×180 thumbnail |
-| 2 | 0x15 / 0x16 / 0x17 / 0x1e / 0x1f | multi-frame status images (2–7 frames) |
+| 2 | 0x17 | status image, 2 frames (seen in one dial; meaning not confirmed) |
 | 4 | 0x05 / 0x06 | hour / minute, 2 digits side by side, 10-frame digit sheet |
 | 4 | 0x08 / 0x09 / 0x0a / 0x0b | single digits: H tens, H units, M tens, M units |
 | 4 | 0x07 | seconds (2 digits) |
 | 4 | 0x02 / 0x03 | day / month (2 digits) |
 | 4 | 0x01 | year |
 | 4 | 0x04 | weekday, 14 frames (frames 0–6 English SUN..SAT, frames 7–13 Chinese) |
-| 4 | 0x40 / 0x41 / 0x42 / 0x47 / 0x48 / 0x4c | health / activity numbers (not mapped yet) |
+| 4 | 0x40 | calories (kcal), 10 frames 0–9 |
+| 4 | 0x41 | steps, 10 frames 0–9 |
+| 4 | 0x42 | heart rate (BPM), 10 frames 0–9 |
+| 4 | 0x4c | distance, 11 frames: 0–9 then `.` |
+| 4 | 0x47 | weather temperature, 11 frames: 0–9 then `-` |
+| 4 | 0x48 | temperature unit, 2 frames (°C / °F) |
+| 2 | 0x15 | weather icon (7 frames) |
+| 2 | 0x16 | phone-link (Bluetooth) status, 2 frames: connected / disconnected |
+| 2 | 0x1e | unit / label text, 2 frames (Chinese / English) |
+| 2 | 0x1f | AM / PM, 4 frames (Chinese AM, PM, English AM, PM) |
+
+Health numbers: `(x, y)` is the centre of the whole number; every frame is one fixed-width cell.
+No vendor dial uses a battery element, so its ID is unknown.
 | 1 | 5 / 6 / 7 (1) | hour / minute / second hand; `a,b` = pivot inside the image, `c` = 900 |
 
 For type 4 elements, `a = 1`.
